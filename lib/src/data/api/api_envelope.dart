@@ -15,7 +15,10 @@ Object? unwrapEnvelope(Response<dynamic> response) {
 
   if (body is! Map) {
     throw ApiException(
-      'Unexpected response from the server.',
+      // Not JSON at all — an HTML page, plain text or nothing — so it did not
+      // come from the API but from the gateway in front of it (a 502/503/504,
+      // typically during a deploy). Nothing for the member to act on but wait.
+      'The server did not respond properly. Please try again in a moment.',
       statusCode: response.statusCode,
     );
   }

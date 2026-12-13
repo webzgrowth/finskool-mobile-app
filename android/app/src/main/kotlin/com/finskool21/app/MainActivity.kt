@@ -8,7 +8,7 @@ class MainActivity : FlutterActivity() {
     // TEMPORARILY OFF so testers can screenshot and screen-record bugs to send
     // back. Set to `true` before a store release (see CLAUDE.md, "Screenshot and
     // recording protection").
-    private val blockCapture = false
+    private val blockCapture = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The app shows invoices, P&L and billing details, so nothing on screen

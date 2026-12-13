@@ -1559,7 +1559,7 @@ right side unreadable. The "Active" pill is green-on-white, not the
 white-on-green the community cards use.
 
 **Download Invoice is real.** Each community row of `GET /auth/mobile/me`
-carries `invoice {id, number, issuedAt, amount, currency, downloadUrl, fileName}`
+carries `invoice {id, number, issuedAt, amount, currency, downloadUrl, downloadPath, fileName}`
 for the member's **latest purchase** — or `null` when an admin added them and
 they never paid through the app. **The button is always drawn** (Figma has it
 there, and hiding it made members ask where it went): with no invoice it is dimmed
@@ -1568,8 +1568,16 @@ and a tap says 'No invoice is available for this subscription yet.' It lands on 
 it across from `/me` (the catalog row never has it). The tap does **not** use the
 `downloadUrl` in `/me`: that signed link lives ~5 minutes from when `/me` was read
 and can be null, so `InvoiceDownloadBloc` (`@injectable`, route-scoped on
-`SubscriptionDetailScreen` beside `WelcomeKitBloc`) asks
-`GET /payments/receipts/{id}/download` → `{url, fileName}` **on every tap**.
+`SubscriptionDetailScreen` beside `WelcomeKitBloc`) calls the invoice's
+**`downloadPath`** exactly as sent (`/api/v1/payments/receipts/<id>/download`,
+`InvoiceDownloadEvent.requestedPath`) → `{url, fileName}` **on every tap** — the same
+routine, and the same path form, as Transaction history. `downloadPath` was added to
+`/me` on 2026-12-11 (`mobile-api-update-invoice-download-path.md`); against a backend
+without it `SubscriptionInvoice.downloadPath` is null and the tap builds the same
+request from `invoice.id` (`InvoiceDownloadEvent.requested`) — **delete that fallback
+once the field is deployed everywhere**. A reply that isn't JSON at all is the gateway
+(502/503/504, e.g. mid-deploy), not the API, and reads "The server did not respond
+properly. Please try again in a moment." (`api_envelope.dart`).
 
 **The file is downloaded inside the app and saved on the device — never opened in
 a browser.** `InvoiceRemoteDatasource.download` fetches the link, then the PDF

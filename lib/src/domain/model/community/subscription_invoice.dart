@@ -6,8 +6,11 @@
 ///
 /// The PDF is **not** reached through [downloadUrl]: that signed link lives
 /// about five minutes from when `/me` was read, and can be null if the server
-/// couldn't prepare it. The tap asks for a fresh one by [id]
-/// (`GET /payments/receipts/{id}/download`). The field is parsed so it isn't
+/// couldn't prepare it. The tap calls [downloadPath] exactly as the server sent
+/// it — the same form as a transaction's `invoice.downloadPath`, so both screens
+/// share one download routine — and gets a fresh link back. A backend that
+/// predates the field sends none, and then [id] builds the same request
+/// (`GET /payments/receipts/{id}/download`). [downloadUrl] is parsed so it isn't
 /// lost, but never stored — see [toJson].
 class SubscriptionInvoice {
   const SubscriptionInvoice({
@@ -18,6 +21,7 @@ class SubscriptionInvoice {
     required this.fileName,
     this.issuedAt,
     this.downloadUrl,
+    this.downloadPath,
   });
 
   final String id;
@@ -34,6 +38,10 @@ class SubscriptionInvoice {
   final String fileName;
   final String? downloadUrl;
 
+  /// `/api/v1/payments/receipts/<id>/download` — called as sent. Null only from
+  /// a backend that predates the field.
+  final String? downloadPath;
+
   /// Null for a row with no id — nothing could be requested for it.
   static SubscriptionInvoice? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
@@ -48,8 +56,12 @@ class SubscriptionInvoice {
       currency: json['currency'] as String? ?? 'INR',
       fileName: json['fileName'] as String? ?? 'invoice.pdf',
       downloadUrl: json['downloadUrl'] as String?,
+      downloadPath: _path(json['downloadPath']),
     );
   }
+
+  static String? _path(Object? v) =>
+      v is String && v.startsWith('/') ? v : null;
 
   /// Without [downloadUrl]: it is a short-lived signed link, so it is never
   /// written anywhere that outlives the response it came in.
@@ -60,5 +72,6 @@ class SubscriptionInvoice {
     'amount': amount,
     'currency': currency,
     'fileName': fileName,
+    'downloadPath': downloadPath,
   };
 }

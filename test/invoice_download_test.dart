@@ -45,6 +45,8 @@ class _Repo implements InvoiceRepository {
   }
 }
 
+const _path = '/api/v1/payments/receipts/inv-1/download';
+
 /// The `invoice` object on a `/auth/mobile/me` community row.
 const _row = {
   'id': 'inv-1',
@@ -55,6 +57,8 @@ const _row = {
   'downloadUrl': 'https://files.test/signed',
   'fileName': 'FS-2026-27-0184.pdf',
 };
+
+final _rowWithPath = {..._row, 'downloadPath': _path};
 
 Future<void> pump() => Future<void>.delayed(const Duration(milliseconds: 20));
 
@@ -86,6 +90,25 @@ void main() {
       final json = SubscriptionInvoice.fromJson(_row)!.toJson();
       expect(json.containsKey('downloadUrl'), isFalse);
       expect(json['id'], 'inv-1');
+    });
+
+    test(
+      'downloadPath is kept as the server sent it, and survives a cache',
+      () {
+        final i = SubscriptionInvoice.fromJson(_rowWithPath)!;
+        expect(i.downloadPath, _path);
+        final again = SubscriptionInvoice.fromJson(i.toJson())!;
+        expect(again.downloadPath, _path);
+      },
+    );
+
+    test('a backend without the field, or with a junk one, has no path', () {
+      expect(SubscriptionInvoice.fromJson(_row)!.downloadPath, isNull);
+      final junk = SubscriptionInvoice.fromJson({
+        ..._row,
+        'downloadPath': 'receipts/inv-1/download',
+      })!;
+      expect(junk.downloadPath, isNull);
     });
 
     test('a /me community row carries it onto the CommunityModel', () {
@@ -243,6 +266,20 @@ void main() {
         expect(repo.asked, isEmpty);
       },
     );
+
+    testWidgets('a tap calls the downloadPath the server sent, not the id', (
+      tester,
+    ) async {
+      final repo = await pumpSection(
+        tester,
+        invoice: SubscriptionInvoice.fromJson(_rowWithPath),
+        answer: (_) async => Right(_file),
+      );
+      await tester.tap(find.text('Download Invoice'));
+      await tester.pump();
+      expect(repo.askedPaths, [_path]);
+      expect(repo.asked, isEmpty);
+    });
 
     testWidgets('a tap downloads that invoice, and shows progress', (
       tester,

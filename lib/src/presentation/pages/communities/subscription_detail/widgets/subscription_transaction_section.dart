@@ -170,7 +170,13 @@ class _InvoiceButton extends StatelessWidget {
             onTap: busy
                 ? null
                 : () => context.read<InvoiceDownloadBloc>().add(
-                    InvoiceDownloadEvent.requested(invoice.id),
+                    // The server's own path, as the transactions screen does;
+                    // the id builds the same request for an older backend.
+                    invoice.downloadPath != null
+                        ? InvoiceDownloadEvent.requestedPath(
+                            invoice.downloadPath!,
+                          )
+                        : InvoiceDownloadEvent.requested(invoice.id),
                   ),
             child: Container(
               height: 32,
